@@ -2012,10 +2012,10 @@
     protobufjs "^7.2.5"
     yargs "^17.7.2"
 
-"@headlessui/react@^0.0.0-insiders.0933dd5":
-  version "0.0.0-insiders.0933dd5"
-  resolved "https://registry.yarnpkg.com/@headlessui/react/-/react-0.0.0-insiders.0933dd5.tgz#fdfb1efa44e8234ff8d0d63906e98709be0fc1ae"
-  integrity sha512-E/+0WD9kAeGC/etBURdv0XJ+S+LAvXHIiLXb32Te6CCZx0xXrCEzAifMaY+5bEVHuiw09IZDKTuayAoN8NW1Xw==
+"@headlessui/react@2.2.10":
+  version "2.2.10"
+  resolved "https://registry.yarnpkg.com/@headlessui/react/-/react-2.2.10.tgz#ad69258abcb9efea27a4b37e06e8c9cafd39ca63"
+  integrity sha512-5pVLNK9wlpxTUTy9GpgbX/SdcRh+HBnPktjM2wbiLTH4p+2EPHBO1aoSryUCuKUIItdDWO9ITlhUL8UnUN/oIA==
   dependencies:
     "@floating-ui/react" "^0.26.16"
     "@react-aria/focus" "^3.20.2"
