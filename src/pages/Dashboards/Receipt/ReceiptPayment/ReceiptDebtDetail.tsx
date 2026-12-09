@@ -1,3 +1,4 @@
+import ReceiptPrintDocument, { PrintPeriod } from "./components/ReceiptPrintDocument";
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
@@ -48,6 +49,7 @@ interface ReceiptDebtItem {
   inventory: number;
   discount: number;
   costPrice: number;
+  recipientName?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -56,6 +58,7 @@ interface ReceiptDebtItem {
 interface ReceiptDebtDetailResponse {
   receipt: ReceiptDebt;
   items: Record<string, ReceiptDebtItem[]>;
+  periods?: Record<string, PrintPeriod>;
 }
 
 // Status badge component
@@ -135,6 +138,7 @@ const ReceiptDebtDetail: React.FC = () => {
 
   const [debt, setDebt] = useState<ReceiptDebt | null>(null);
   const [items, setItems] = useState<Record<string, ReceiptDebtItem[]>>({});
+  const [periods, setPeriods] = useState<Record<string, PrintPeriod>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [deleteModal, setDeleteModal] = useState(false);
@@ -145,9 +149,10 @@ const ReceiptDebtDetail: React.FC = () => {
       const response = await dispatch(getReceiptDebtDetail(id!)).unwrap() as ReceiptDebtDetailResponse;
       setDebt(response.receipt);
       setItems(response.items || {});
+      setPeriods(response.periods || {});
 
       // Fetch payment history
-      dispatch(getReceiptDebtPaymentHistory(id!));
+      await dispatch(getReceiptDebtPaymentHistory(id!)).unwrap();
     } catch (err: any) {
       setError(err.message || "Không thể tải thông tin công nợ");
     } finally {
@@ -291,6 +296,7 @@ const ReceiptDebtDetail: React.FC = () => {
 
   return (
     <React.Fragment>
+      {debt && <ReceiptPrintDocument code={debt.code} totalAmount={debt.totalAmount} remainingAmount={debt.remainingAmount} items={items} periods={periods} transactions={paymentHistory?.transactions || []} />}
       <BreadCrumb title="Chi tiết công nợ" pageTitle="Quản lý công nợ" />
 
       <DeleteModal
@@ -359,6 +365,7 @@ const ReceiptDebtDetail: React.FC = () => {
               </button>
 
               <button
+                disabled={loading || paymentHistoryLoading || !paymentHistory}
                 onClick={handlePrint}
                 className="flex items-center gap-2 px-4 py-2 text-slate-500 bg-white border border-slate-200 hover:bg-slate-50 rounded-md"
               >
@@ -562,6 +569,11 @@ const ReceiptDebtDetail: React.FC = () => {
                                       <div className="text-sm text-slate-500 dark:text-zink-200 mt-1">
                                         Mã: <span className="font-mono">{item.code}</span>
                                       </div>
+                                      {item.recipientName && (
+                                        <div className="text-sm text-slate-600 dark:text-zink-300 mt-1">
+                                          Người nhận: <span className="font-medium text-slate-800 dark:text-zink-100">{item.recipientName}</span>
+                                        </div>
+                                      )}
                                     </div>
                                   </div>
                                 </div>

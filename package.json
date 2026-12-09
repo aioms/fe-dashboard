@@ -17,7 +17,7 @@
     "maps:finalize": "tsc source-maps.ts --outDir node_modules/.cache/aiom-source-maps --module commonjs --target es2020 --skipLibCheck --types node && node node_modules/.cache/aiom-source-maps/source-maps.js"
   },
   "dependencies": {
-    "@headlessui/react": "^0.0.0-insiders.0933dd5",
+    "@headlessui/react": "2.2.10",
     "@popperjs/core": "^2.11.8",
     "@reduxjs/toolkit": "^2.1.0",
     "@tanstack/match-sorter-utils": "^8.11.7",

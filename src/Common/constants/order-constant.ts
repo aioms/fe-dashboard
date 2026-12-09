@@ -9,6 +9,7 @@ export enum PaymentMethod {
   CASH = "cash",
   BANK_TRANSFER = "bank_transfer",
   CREDIT_CARD = "credit_card",
+  MIXED = "mixed",
 }
 
 export enum ORDER_TYPE {
@@ -28,6 +29,7 @@ export const PAYMENT_METHOD_LABELS = {
   [PaymentMethod.CASH]: "Tiền mặt",
   [PaymentMethod.BANK_TRANSFER]: "Chuyển khoản",
   [PaymentMethod.CREDIT_CARD]: "Thẻ tín dụng",
+  [PaymentMethod.MIXED]: "Cả hai (TM + CK)",
 };
 
 export const ORDER_TYPE_LABELS = {

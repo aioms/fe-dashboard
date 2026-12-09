@@ -227,6 +227,7 @@
   "aiConnection.revoke": "Thu hồi",
   "aiConnection.revokeTitle": "Thu hồi kết nối?",
   "aiConnection.revokeMessage": "Ứng dụng này sẽ không truy cập được dữ liệu AIOM nữa.",
+  "order.paymentMethod.mixed": "Cả hai (TM + CK)",
   "DMSG documents": "Chứng từ đính kèm",
   "DMSG no documents": "Chưa có chứng từ",
   "DMSG cost image": "Ảnh giá vốn",
