@@ -1,202 +1,93 @@
-import { FC, useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Package } from "lucide-react";
-import { toast } from "react-toastify";
-import { getDate, formatDate } from "helpers/date";
-import TableCustom from "Common/TableCustom";
-import { PaginationState } from "@tanstack/react-table";
-import { getOutOfStockProducts } from "apis/inventory";
+import { useDispatch, useSelector } from "react-redux";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
+import type { RootState } from "slices";
+import { fetchInventoryAnalysisReportThunk } from "slices/inventoryAnalysis/thunk";
+import { selectInventoryAnalysisReport } from "slices/inventoryAnalysis/selectors";
+import { serializeInventoryAnalysisFilterKey } from "slices/inventoryAnalysis/reducer";
+import type { InventoryAnalysisQuery } from "types/inventoryAnalysis";
+import { formatProductCode } from "helpers/utils";
+import InventoryAnalysisStatus from "../InventoryAnalysisStatus";
+import useInventoryAnalysisTranslation from "../../useInventoryAnalysisTranslation";
 
-interface OutOfStockProduct {
-  id: string;
-  productName: string;
-  averageDaysInventory: number;
-  outOfStockDate: string;
-}
+type AppDispatch = ThunkDispatch<RootState, undefined, UnknownAction>;
+type Horizon = NonNullable<InventoryAnalysisQuery["horizon"]>;
+const PAGE_SIZE = 10;
 
-type TimelineFilter = "today" | "next7days" | "next30days";
-
-interface PaginationMetadata {
-  totalItems: number;
-  totalPages: number;
-  currentPage: number;
-  limit: number;
-}
-
-const timelineOptions = [
-  { value: "today", label: "Hôm nay" },
-  { value: "next7days", label: "7 ngày tới" },
-  { value: "next30days", label: "30 ngày tới" },
-];
-
-export const OutOfStockProducts: FC = () => {
-  const [products, setProducts] = useState<OutOfStockProduct[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [selectedTimeline, setSelectedTimeline] =
-    useState<TimelineFilter>("today");
-
-  // Pagination state
-  const [pagination, setPagination] = useState<PaginationMetadata>({
-    totalItems: 0,
-    totalPages: 0,
-    currentPage: 1,
-    limit: 10,
-  });
-
-  const [paginationData, setPaginationData] = useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  });
-
-  const columns = useMemo(
-    () => [
-      {
-        header: "Tên sản phẩm",
-        accessorKey: "productName",
-        enableColumnFilter: false,
-        cell: (cell: any) => (
-          <div className="flex items-center">
-            <span className="text-slate-700 dark:text-zink-100">
-              {cell.getValue()}
-            </span>
-          </div>
-        ),
-      },
-      {
-        header: "Số ngày tồn kho trung bình",
-        accessorKey: "averageDaysInventory",
-        enableColumnFilter: false,
-        cell: (cell: any) => (
-          <div className="text-right">
-            <span className="text-slate-700 dark:text-zink-100">
-              {cell.getValue() ? `${cell.getValue()} ngày` : ""}
-            </span>
-          </div>
-        ),
-      },
-      {
-        header: "Ngày hết hàng dự kiến",
-        accessorKey: "outOfStockDate",
-        enableColumnFilter: false,
-        cell: (cell: any) => {
-          const dateValue = cell.getValue();
-
-          if (!dateValue) {
-            return null;
-          }
-
-          const date = getDate(dateValue);
-          const formattedDate = formatDate(dateValue);
-          const isNearOutOfStock = date.diff(getDate(), "days") <= 7;
-
-          return (
-            <div className="text-right">
-              <span
-                className={`font-medium ${
-                  isNearOutOfStock
-                    ? "text-red-500 dark:text-red-400"
-                    : "text-slate-700 dark:text-zink-100"
-                }`}
-              >
-                {formattedDate}
-              </span>
-            </div>
-          );
-        },
-      },
-    ],
-    []
-  );
-
-  const fetchData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await getOutOfStockProducts({
-        timeline: selectedTimeline,
-        page: paginationData.pageIndex + 1,
-        limit: paginationData.pageSize,
-      });
-      console.log({ response })
-
-      if (response.success && response.data) {
-        setProducts(response.data);
-        setPagination(response.metadata);
-      }
-    } catch (error) {
-      toast.error((error as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, [selectedTimeline, paginationData.pageIndex, paginationData.pageSize]);
+export default function OutOfStockProducts() {
+  const { t } = useInventoryAnalysisTranslation();
+  const dispatch = useDispatch<AppDispatch>();
+  const reportState = useSelector(selectInventoryAnalysisReport("forecast"));
+  const [horizon, setHorizon] = useState<Horizon>("today");
+  const [page, setPage] = useState(1);
+  const query = useMemo<InventoryAnalysisQuery>(() => ({ horizon, page, limit: PAGE_SIZE }), [horizon, page]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const request = dispatch(fetchInventoryAnalysisReportThunk({ report: "forecast", query }));
+    return () => request.abort();
+  }, [dispatch, query]);
 
-  if (loading) {
-    return (
-      <div className="card">
-        <div className="card-body">
-          <div className="flex items-center justify-center h-[400px]">
-            <div className="animate-spin size-6 border-2 border-slate-500 border-t-transparent rounded-full"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const filterKey = serializeInventoryAnalysisFilterKey("forecast", query);
+  const status = reportState.filterKey === filterKey && reportState.status === "failed"
+    ? "failed"
+    : reportState.filterKey === filterKey && reportState.status === "succeeded" ? "succeeded" : "loading";
+  const rows = status === "succeeded" ? reportState.data?.data ?? [] : [];
+  const pagination = status === "succeeded" ? reportState.data?.metadata : undefined;
+
+  const horizonOptions: Array<{ value: Horizon; label: string }> = [
+    { value: "today", label: t("inventoryAnalysis.today") },
+    { value: "7d", label: t("inventoryAnalysis.next7Days") },
+    { value: "30d", label: t("inventoryAnalysis.next30Days") },
+    { value: "insufficient", label: t("inventoryAnalysis.insufficientDataFilter") },
+    { value: "no_demand", label: t("inventoryAnalysis.noPositiveSalesFilter") },
+  ];
 
   return (
-    <div className="card">
+    <section className="card min-w-0">
       <div className="card-body">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Package className="size-5 text-custom-500" />
-              <h6 className="text-15">Dự báo hết hàng</h6>
-            </div>
-
-            <div className="w-52">
-              <select
-                className="form-input border-slate-200 dark:border-zink-500 focus:outline-none focus:border-custom-500 disabled:bg-slate-100 dark:disabled:bg-zink-600 disabled:border-slate-300 dark:disabled:border-zink-500 dark:disabled:text-zink-200 disabled:text-slate-500 dark:text-zink-100 dark:bg-zink-700 dark:focus:border-custom-800 placeholder:text-slate-400 dark:placeholder:text-zink-200"
-                value={selectedTimeline}
-                onChange={(e) =>
-                  setSelectedTimeline(e.target.value as TimelineFilter)
-                }
-              >
-                {timelineOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {products.length === 0 ? (
-            <div className="flex items-center justify-center h-[400px] text-slate-500 dark:text-zink-200">
-              Không có dữ liệu
-            </div>
-          ) : (
-            <TableCustom
-              isPagination={true}
-              columns={columns}
-              data={products}
-              totalData={pagination.totalItems}
-              pageCount={pagination.totalPages}
-              pagination={paginationData}
-              setPaginationData={setPaginationData}
-              customPageSize={10}
-              divclassName="overflow-x-auto"
-              tableclassName="w-full whitespace-nowrap"
-              theadclassName="ltr:text-left rtl:text-right bg-slate-100 dark:bg-zink-600"
-              thclassName="px-3.5 py-2.5 font-semibold border-b border-slate-200 dark:border-zink-500"
-              tdclassName="px-3.5 py-2.5 border-y border-slate-200 dark:border-zink-500"
-              PaginationClassName="flex flex-col items-center gap-4 px-4 mt-4 md:flex-row"
-            />
-          )}
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-2"><Package className="size-5 text-custom-500" /><h2 className="m-0 text-base font-semibold text-slate-900 dark:text-zink-50">{t("inventoryAnalysis.forecastTitle")}</h2></div>
+          <label className="w-full sm:max-w-64">
+            <span className="sr-only">{t("inventoryAnalysis.forecastHorizon")}</span>
+            <select value={horizon} onChange={(event) => { setHorizon(event.target.value as Horizon); setPage(1); }} className="form-input min-h-10 w-full">
+              {horizonOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
         </div>
+        <InventoryAnalysisStatus status={status} onRetry={() => dispatch(fetchInventoryAnalysisReportThunk({ report: "forecast", query }))}>
+          {rows.length === 0 ? (
+            <div className="flex min-h-72 items-center justify-center text-sm text-slate-500 dark:text-zink-300">{horizon === "insufficient" ? t("inventoryAnalysis.noInsufficientRows") : horizon === "no_demand" ? t("inventoryAnalysis.noNoDemandRows") : t("inventoryAnalysis.empty")}</div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[44rem] text-sm">
+                  <thead className="bg-slate-100 text-left dark:bg-zink-600"><tr>
+                    <th className="p-3">{t("inventoryAnalysis.product")}</th>
+                    <th className="p-3">{t("inventoryAnalysis.forecastStatus")}</th>
+                    <th className="p-3 text-right">{t("inventoryAnalysis.currentStock")}</th>
+                    <th className="p-3 text-right">{t("inventoryAnalysis.dailySalesRate")}</th>
+                    <th className="p-3 text-right">{t("inventoryAnalysis.daysRemaining")}</th>
+                    <th className="p-3 text-right">{t("inventoryAnalysis.stockoutDate")}</th>
+                  </tr></thead>
+                  <tbody>{rows.map((row) => <tr key={row.productId} className="border-b border-slate-200 dark:border-zink-500">
+                    <td className="p-3"><span className="mr-2 text-xs text-slate-500">{formatProductCode(row.productCode) || "—"}</span>{row.productName}</td>
+                    <td className="p-3">{t(`inventoryAnalysis.${row.status === "out_of_stock" ? "outOfStockState" : row.status === "estimated" ? "estimatedState" : row.status === "no_positive_sales" ? "noPositiveSalesState" : "insufficientData"}`)}</td>
+                    <td className="p-3 text-right tabular-nums">{row.currentQuantity.toLocaleString("vi-VN")}</td>
+                    <td className="p-3 text-right tabular-nums">{row.dailyRate === null ? "—" : row.dailyRate.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}</td>
+                    <td className="p-3 text-right tabular-nums">{row.daysRemaining === null ? "—" : row.daysRemaining}</td>
+                    <td className="p-3 text-right">{row.estimatedStockoutDate ?? "—"}</td>
+                  </tr>)}</tbody>
+                </table>
+              </div>
+              {pagination?.totalPages && pagination.totalPages > 1 && <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                <span>{t("inventoryAnalysis.pagination", { count: rows.length, total: pagination.totalItems })}</span>
+                <div className="flex gap-2"><button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="min-h-10 rounded border px-3 disabled:opacity-50">{t("inventoryAnalysis.previousPage")}</button><span className="self-center">{page}/{pagination.totalPages}</span><button type="button" disabled={page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)} className="min-h-10 rounded border px-3 disabled:opacity-50">{t("inventoryAnalysis.nextPage")}</button></div>
+              </div>}
+            </>
+          )}
+        </InventoryAnalysisStatus>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default OutOfStockProducts;
+}

@@ -2,15 +2,16 @@ import { useMemo } from "react";
 import { getChartColors } from "../utils/color.util";
 import { formatMoneyWithVND } from "helpers/utils";
 import ReactApexChart from "react-apexcharts";
+import useInventoryAnalysisDarkMode from "../../../useInventoryAnalysisDarkMode";
 
 interface SmallChartProps {
-  data: { x: string; y: number }[];
+  data: { x: string; y: number | null }[];
   metric: string;
   title: string;
 }
 
 export const SmallAreaChart: React.FC<SmallChartProps> = ({ data, metric, title }) => {
-  const isDark = document.documentElement.classList.contains("dark");
+  const isDark = useInventoryAnalysisDarkMode();
   const chartColors = getChartColors(metric);
 
   const options = useMemo(
