@@ -6,6 +6,7 @@ import { configureStore } from "@reduxjs/toolkit";
 import posthog from "posthog-js";
 import { PostHogProvider } from "posthog-js/react";
 
+import "./i18n";
 import App from "./App";
 import { installClientErrorTracking } from "./helpers/api-telemetry";
 import rootReducer from "./slices";

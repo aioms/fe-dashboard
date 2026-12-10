@@ -9,7 +9,7 @@ import {
 
 const menuData: any = [
   {
-    label: "ADMIN, SUPERVISOR",
+    label: "QUẢN TRỊ, GIÁM SÁT",
     isTitle: true,
   },
   {
@@ -27,7 +27,7 @@ const menuData: any = [
     ],
   },
   {
-    label: "USER",
+    label: "NGƯỜI DÙNG",
     isTitle: true,
   },
   {

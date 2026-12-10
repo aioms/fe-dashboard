@@ -1,0 +1,119 @@
+.finance-overview-print {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #111827 !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .finance-overview-print,
+  .finance-overview-print * {
+    visibility: visible !important;
+  }
+
+  .finance-overview-print {
+    display: block !important;
+    position: static;
+    inset: auto;
+    width: 100%;
+    color: #111827;
+    font: 10pt/1.45 "Public Sans", Arial, sans-serif;
+  }
+
+  .finance-overview-print h1,
+  .finance-overview-print h2,
+  .finance-overview-print h3 {
+    color: #111827 !important;
+  }
+
+  .page-content {
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .page-content > .container-fluid > :not(.finance-overview-print) {
+    display: none !important;
+  }
+
+  .finance-print-header {
+    border-bottom: 2px solid #1d4ed8;
+    margin-bottom: 7mm;
+    padding-bottom: 4mm;
+  }
+
+  .finance-print-header h1 {
+    margin: 0 0 2mm;
+    font-size: 19pt;
+  }
+
+  .finance-print-header p {
+    margin: 1mm 0;
+    color: #475569;
+  }
+
+  .finance-overview-print section {
+    margin: 0 0 7mm;
+    break-inside: auto;
+  }
+
+  .finance-overview-print h2 {
+    margin: 0 0 3mm;
+    font-size: 13pt;
+    break-after: avoid;
+  }
+
+  .finance-print-expense-bridge {
+    break-inside: avoid;
+  }
+
+  .finance-print-expense-bridge h3 {
+    margin: 3mm 0 2mm;
+    font-size: 11pt;
+    break-after: avoid;
+  }
+
+  .finance-overview-print table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+  }
+
+  .finance-overview-print thead {
+    display: table-header-group;
+  }
+
+  .finance-overview-print tr {
+    break-inside: avoid;
+  }
+
+  .finance-overview-print th,
+  .finance-overview-print td {
+    border: 1px solid #cbd5e1;
+    padding: 2mm;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .finance-overview-print td {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .finance-overview-print thead th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+    print-color-adjust: exact;
+  }
+}
