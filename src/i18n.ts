@@ -5,6 +5,7 @@ import { initReactI18next } from "react-i18next";
 import translationAR from "locales/ar.json";
 import translationCN from "locales/ch.json";
 import translationENG from "locales/en.json";
+import translationVI from "locales/vi.json";
 import translationFR from "locales/fr.json";
 import translationGr from "locales/gr.json";
 import translationIT from "locales/it.json";
@@ -29,6 +30,9 @@ const resources = {
   },
   en: {
     translation: translationENG,
+  },
+  vi: {
+    translation: translationVI,
   },
   cn: {
     translation: translationCN,

@@ -26,6 +26,7 @@ import SupplierReducer from "./supplier/reducer";
 import CustomerReducer from "./customer/reducer";
 import OrderReducer from "./order/reducer";
 import AiConnectionReducer from "./ai-connection/reducer";
+import FinanceOverviewReducer from "./financeOverview/reducer";
 
 const rootReducer = combineReducers({
   Layout: LayoutReducer,
@@ -41,6 +42,7 @@ const rootReducer = combineReducers({
   Customer: CustomerReducer,
   Order: OrderReducer,
   AiConnection: AiConnectionReducer,
+  FinanceOverview: FinanceOverviewReducer,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;
