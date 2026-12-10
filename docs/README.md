@@ -32,6 +32,12 @@ Component architecture guidelines:
 - **Performance Optimization**: Memoization, lazy loading, and efficient rendering
 - **Length Guidelines**: Recommended component sizes and refactoring strategies
 
+### Finance overview
+
+The authenticated `/revenue` page, report filters, Redux request lifecycle,
+history, detail panels, and exports are documented in
+[Finance overview](./finance-overview.md).
+
 ## Quick Reference
 
 ### Project Tech Stack
