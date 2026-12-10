@@ -329,7 +329,7 @@ const OrderList = () => {
         ),
       },
     ],
-    []
+    [t]
   );
 
   return (
