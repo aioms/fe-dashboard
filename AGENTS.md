@@ -83,3 +83,4 @@ Component → dispatch(thunk) → slice → src/apis/<domain>/ → backend
 | Feature | Implementation | Documentation |
 | --- | --- | --- |
 | ĐMSG read-only detail | `Order/OrderDetail/components/DmsgOrderDetail.tsx` | `docs/dmsg-orders.md` |
+| Inventory analytics | `src/pages/Dashboards/Inventory/AnalysisReport`, `src/slices/inventoryAnalysis/` | `docs/inventory-analysis.md` |

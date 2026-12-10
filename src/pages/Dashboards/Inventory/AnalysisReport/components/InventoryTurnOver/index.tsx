@@ -1,186 +1,86 @@
-import { FC, useCallback, useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import ReactApexChart from "react-apexcharts";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { toast } from "react-toastify";
-import { getProductInventoryTurnOver } from "apis/inventory";
+import { useDispatch, useSelector } from "react-redux";
+import type { ThunkDispatch, UnknownAction } from "@reduxjs/toolkit";
+import type { RootState } from "slices";
+import { fetchInventoryAnalysisReportThunk } from "slices/inventoryAnalysis/thunk";
+import { selectInventoryAnalysisReport } from "slices/inventoryAnalysis/selectors";
+import { serializeInventoryAnalysisFilterKey } from "slices/inventoryAnalysis/reducer";
+import type { InventoryAnalysisQuery } from "types/inventoryAnalysis";
+import { formatProductCode } from "helpers/utils";
+import InventoryAnalysisStatus from "../InventoryAnalysisStatus";
+import useInventoryAnalysisTranslation from "../../useInventoryAnalysisTranslation";
+import useInventoryAnalysisDarkMode from "../../useInventoryAnalysisDarkMode";
 
-interface InventoryTurnoverData {
-  x: string;
-  y: number;
-}
+type AppDispatch = ThunkDispatch<RootState, undefined, UnknownAction>;
+const PAGE_SIZE = 10;
 
-interface PaginationMetadata {
-  currentPage: number;
-  itemsPerPage: number;
-  totalItems: number;
-  totalPages: number;
-}
-
-const ITEMS_PER_PAGE = 10;
-
-// Chart options
-const options = {
-  chart: {
-    type: "bar" as const,
-    height: 450,
-    toolbar: {
-      show: false,
-    },
-  },
-  plotOptions: {
-    bar: {
-      horizontal: true,
-      barHeight: "70%",
-      distributed: true,
-    },
-  },
-  dataLabels: {
-    enabled: true,
-    formatter: function (value: number) {
-      return value.toFixed(2) + " lần";
-    },
-    style: {
-      fontSize: "12px",
-    },
-  },
-  xaxis: {
-    // categories: turnoverData.map((item) => item.product),
-    labels: {
-      style: {
-        fontSize: "12px",
-      },
-    },
-    title: {
-      text: "Vòng quay tồn kho (lần)",
-    },
-  },
-  yaxis: {
-    labels: {
-      style: {
-        fontSize: "12px",
-      },
-    },
-  },
-  colors: ["#3B82F6", "#8B5CF6", "#EC4899", "#F59E0B", "#10B981"],
-  legend: {
-    show: false,
-  },
-  tooltip: {
-    theme: document.documentElement.classList.contains("dark")
-      ? "dark"
-      : "light",
-    y: {
-      formatter: function (value: number) {
-        return value.toFixed(2) + " lần";
-      },
-    },
-  },
-};
-
-export const InventoryTurnover: FC = () => {
-  const [turnoverData, setTurnoverData] = useState<InventoryTurnoverData[]>([]);
-  const [paginationMeta, setPaginationMeta] = useState<PaginationMetadata>({
-    currentPage: 1,
-    itemsPerPage: ITEMS_PER_PAGE,
-    totalItems: 0,
-    totalPages: 0,
-  });
-
-  const fetchTurnoverData = useCallback(async () => {
-    try {
-      const response = await getProductInventoryTurnOver({
-        page: paginationMeta.currentPage,
-        limit: ITEMS_PER_PAGE,
-      });
-      const { data, metadata, success } = response;
-      if (!success) return;
-
-      setTurnoverData(data);
-      setPaginationMeta(metadata);
-    } catch (error) {
-      toast.error((error as Error).message);
-    }
-  }, [paginationMeta.currentPage]);
+export default function InventoryTurnover({ periodFilters }: { periodFilters: InventoryAnalysisQuery }) {
+  const { t } = useInventoryAnalysisTranslation();
+  const isDark = useInventoryAnalysisDarkMode();
+  const dispatch = useDispatch<AppDispatch>();
+  const reportState = useSelector(selectInventoryAnalysisReport("turnover"));
+  const [page, setPage] = useState(1);
+  const query = useMemo<InventoryAnalysisQuery>(() => ({ ...periodFilters, page, limit: PAGE_SIZE }), [page, periodFilters]);
 
   useEffect(() => {
-    fetchTurnoverData();
-  }, [fetchTurnoverData]);
+    const request = dispatch(fetchInventoryAnalysisReportThunk({ report: "turnover", query }));
+    return () => request.abort();
+  }, [dispatch, query]);
 
-  const handlePageChange = (newPage: number) => {
-    setPaginationMeta((prev) => ({ ...prev, currentPage: newPage }));
-  };
+  useEffect(() => setPage(1), [periodFilters.startDate, periodFilters.endDate]);
+
+  const filterKey = serializeInventoryAnalysisFilterKey("turnover", query);
+  const status = reportState.filterKey === filterKey && reportState.status === "failed"
+    ? "failed"
+    : reportState.filterKey === filterKey && reportState.status === "succeeded" ? "succeeded" : "loading";
+  const rows = status === "succeeded" ? reportState.data?.data ?? [] : [];
+  const pagination = status === "succeeded" ? reportState.data?.metadata : undefined;
+  const chartRows = rows.filter((row) => row.status === "known" && row.turnover !== null);
+  const chartOptions = useMemo(() => ({
+    chart: { type: "bar" as const, toolbar: { show: false }, background: "transparent", foreColor: isDark ? "#CBD5E1" : "#475569" },
+    plotOptions: { bar: { horizontal: true, barHeight: "70%" } },
+    dataLabels: { enabled: true, formatter: (value: number) => `${value.toFixed(2)}×` },
+    xaxis: { categories: chartRows.map((row) => `${formatProductCode(row.productCode) || "—"} · ${row.productName}`), labels: { style: { colors: isDark ? "#CBD5E1" : "#64748B" } }, title: { text: t("inventoryAnalysis.turnover") } },
+    yaxis: { labels: { style: { colors: isDark ? "#CBD5E1" : "#64748B" } } },
+    grid: { borderColor: isDark ? "#334155" : "#E2E8F0" },
+    theme: { mode: isDark ? "dark" as const : "light" as const },
+    tooltip: { y: { formatter: (value: number) => `${value.toFixed(2)}×` }, theme: isDark ? "dark" as const : "light" as const },
+    colors: ["#3B82F6"],
+  }), [chartRows, isDark, t]);
 
   return (
-    <div className="card">
+    <section className="card min-w-0">
       <div className="card-body">
-        <div className="flex items-center justify-between mb-4">
-          <h6 className="text-15">Vòng quay tồn kho theo sản phẩm</h6>
+        <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="m-0 text-base font-semibold text-slate-900 dark:text-zink-50">{t("inventoryAnalysis.turnoverTitle")}</h2>
+          <p className="m-0 text-xs text-slate-500 dark:text-zink-300">{t("inventoryAnalysis.appliedRange", { start: reportState.data?.metadata.range?.startDate ?? "", end: reportState.data?.metadata.range?.endDate ?? "" })}</p>
         </div>
-
-        <div className="apex-charts min-h-[450px]">
-          {turnoverData.length > 0 ? (
-            <ReactApexChart
-              options={options}
-              series={[{ data: turnoverData, name: "Vòng quay tồn kho" }]}
-              type="bar"
-              height={450}
-            />
+        <InventoryAnalysisStatus status={status} onRetry={() => dispatch(fetchInventoryAnalysisReportThunk({ report: "turnover", query }))}>
+          {rows.length === 0 ? (
+            <div className="flex min-h-80 items-center justify-center text-sm text-slate-500 dark:text-zink-300">{t("inventoryAnalysis.empty")}</div>
           ) : (
-            <div className="flex items-center justify-center h-[450px] text-slate-500 dark:text-zink-200">
-              Không có dữ liệu
-            </div>
+            <>
+              <div className="min-h-80 overflow-x-auto">
+                {chartRows.length > 0 ? (
+                  <ReactApexChart options={chartOptions} series={[{ data: chartRows.map((row) => row.turnover!), name: t("inventoryAnalysis.turnover") }]} type="bar" height={Math.max(320, chartRows.length * 42)} />
+                ) : <p className="flex min-h-80 items-center justify-center text-sm text-amber-700 dark:text-amber-300">{t("inventoryAnalysis.insufficientData")}</p>}
+              </div>
+              {rows.some((row) => row.status === "insufficient_data") && <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">{t("inventoryAnalysis.someRowsInsufficient")}</p>}
+              {pagination?.totalPages && pagination.totalPages > 1 && (
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <span>{t("inventoryAnalysis.pagination", { count: rows.length, total: pagination.totalItems })}</span>
+                  <div className="flex gap-2">
+                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} className="min-h-10 rounded border px-3 disabled:opacity-50">{t("inventoryAnalysis.previousPage")}</button>
+                    <span className="self-center">{page}/{pagination.totalPages}</span>
+                    <button type="button" disabled={page >= pagination.totalPages} onClick={() => setPage((value) => value + 1)} className="min-h-10 rounded border px-3 disabled:opacity-50">{t("inventoryAnalysis.nextPage")}</button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
-        </div>
-
-        {paginationMeta.totalPages > 1 && (
-          <div className="flex flex-col items-center gap-4 px-4 mt-4 md:flex-row">
-            <div className="mb-4 grow md:mb-0">
-              <p className="text-slate-500 dark:text-zink-200">
-                Hiển thị <b>{turnoverData.length}</b> trên tổng{" "}
-                <b>{paginationMeta.totalItems}</b> kết quả
-              </p>
-            </div>
-            <ul className="flex flex-wrap items-center gap-2 shrink-0">
-              <li>
-                <button
-                  className={`inline-flex items-center justify-center bg-white dark:bg-zink-700 h-8 px-3 transition-all duration-150 ease-linear border rounded border-slate-200 dark:border-zink-500 text-slate-500 dark:text-zink-200 hover:text-custom-500 dark:hover:text-custom-500 hover:bg-custom-100 dark:hover:bg-custom-500/10 focus:bg-custom-50 dark:focus:bg-custom-500/10 focus:text-custom-500 dark:focus:text-custom-500 ${
-                    paginationMeta.currentPage === 1
-                      ? "disabled:text-slate-400 dark:disabled:text-zink-300 disabled:cursor-auto"
-                      : ""
-                  }`}
-                  onClick={() =>
-                    handlePageChange(paginationMeta.currentPage - 1)
-                  }
-                  disabled={paginationMeta.currentPage === 1}
-                >
-                  <ChevronLeft className="size-4 mr-1 rtl:rotate-180" /> Trang
-                  trước
-                </button>
-              </li>
-              <li>
-                <button
-                  className={`inline-flex items-center justify-center bg-white dark:bg-zink-700 h-8 px-3 transition-all duration-150 ease-linear border rounded border-slate-200 dark:border-zink-500 text-slate-500 dark:text-zink-200 hover:text-custom-500 dark:hover:text-custom-500 hover:bg-custom-100 dark:hover:bg-custom-500/10 focus:bg-custom-50 dark:focus:bg-custom-500/10 focus:text-custom-500 dark:focus:text-custom-500 ${
-                    paginationMeta.currentPage === paginationMeta.totalPages
-                      ? "disabled:text-slate-400 dark:disabled:text-zink-300 disabled:cursor-auto"
-                      : ""
-                  }`}
-                  onClick={() =>
-                    handlePageChange(paginationMeta.currentPage + 1)
-                  }
-                  disabled={
-                    paginationMeta.currentPage === paginationMeta.totalPages
-                  }
-                >
-                  Trang sau{" "}
-                  <ChevronRight className="size-4 ml-1 rtl:rotate-180" />
-                </button>
-              </li>
-            </ul>
-          </div>
-        )}
+        </InventoryAnalysisStatus>
       </div>
-    </div>
+    </section>
   );
-};
-
-export default InventoryTurnover;
+}

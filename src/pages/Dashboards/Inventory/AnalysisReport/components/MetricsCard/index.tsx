@@ -5,10 +5,11 @@ interface MetricCardProps {
   title: string;
   value: string | number;
   icon: React.ReactNode;
-  percentage: number;
-  trend: "up" | "down";
-  chartData: { x: string; y: number }[];
+  percentage: number | null;
+  trend: "up" | "down" | "flat";
+  chartData: { x: string; y: number | null }[];
   metric: string;
+  statusMessage?: string;
 }
 
 export const MetricsCard: React.FC<MetricCardProps> = ({
@@ -19,6 +20,7 @@ export const MetricsCard: React.FC<MetricCardProps> = ({
   trend,
   chartData,
   metric,
+  statusMessage,
 }) => {
   return (
     <div className={`card ${getBgColor(metric)}`}>
@@ -39,15 +41,12 @@ export const MetricsCard: React.FC<MetricCardProps> = ({
             </h5>
             <p className={`${getTextColor(metric)} opacity-80`}>{value}</p>
           </div>
-          <div
-            className={`flex-shrink-0 text-${
-              trend === "up" ? "green" : "red"
-            }-600 dark:text-${trend === "up" ? "green" : "red"}-300`}
-          >
-            <span className="text-16">{percentage}%</span>
-            <i className={`ri-arrow-${trend}-line align-middle`}></i>
+          <div className={`flex-shrink-0 ${trend === "up" ? "text-green-600 dark:text-green-300" : trend === "down" ? "text-red-600 dark:text-red-300" : "text-slate-500 dark:text-zink-300"}`}>
+            <span className="text-16">{percentage === null ? "—" : `${percentage.toFixed(1)}%`}</span>
+            {percentage !== null && trend !== "flat" && <i className={`ri-arrow-${trend}-line align-middle`} aria-hidden="true" />}
           </div>
         </div>
+        {statusMessage && <p className="mb-0 mt-1 text-xs text-amber-700 dark:text-amber-300">{statusMessage}</p>}
         <SmallAreaChart data={chartData} metric={metric} title={title} />
       </div>
     </div>
